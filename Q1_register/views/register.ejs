@@ -1,0 +1,52 @@
+<form action="/register" method="POST" enctype="multipart/form-data">
+  <div>
+    <label>Username:</label>
+    <input type="text" name="username" value="<%= old.username || '' %>">
+  </div>
+
+  <div>
+    <label>Email:</label>
+    <input type="text" name="email" value="<%= old.email || '' %>">
+  </div>
+
+  <div>
+    <label>Password:</label>
+    <input type="password" name="password">
+  </div>
+
+  <div>
+    <label>Confirm Password:</label>
+    <input type="password" name="confirmPassword">
+  </div>
+
+  <div>
+    <label>Gender:</label>
+    <input type="radio" name="gender" value="Male"> Male
+    <input type="radio" name="gender" value="Female"> Female
+  </div>
+
+  <div>
+    <label>Hobbies:</label>
+    <input type="checkbox" name="hobbies" value="Sports"> Sports
+    <input type="checkbox" name="hobbies" value="Music"> Music
+    <input type="checkbox" name="hobbies" value="Travel"> Travel
+  </div>
+
+  <div>
+    <label>Profile Pic:</label>
+    <input type="file" name="profilePic">
+  </div>
+
+  <div>
+    <label>Other Pics:</label>
+    <input type="file" name="otherPics" multiple>
+  </div>
+
+  <button type="submit">Register</button>
+</form>
+
+<ul>
+  <% errors.forEach(e => { %>
+    <li style="color:red"><%= e.msg %></li>
+  <% }) %>
+</ul>

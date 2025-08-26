@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave Applications - ERP System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; }
+        
+        .navbar {
+            background-color: #28a745;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .navbar h1 { font-size: 1.5rem; }
+        .navbar-nav { display: flex; gap: 2rem; }
+        .navbar-nav a { color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 4px; }
+        .navbar-nav a:hover { background-color: #218838; }
+        
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; }
+        
+        .section {
+            background: white;
+            margin-bottom: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .section-header {
+            background-color: #f8f9fa;
+            padding: 1.5rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .section-content { padding: 2rem; }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .form-group { margin-bottom: 1rem; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        
+        label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #495057; }
+        input, textarea, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        textarea { min-height: 100px; resize: vertical; }
+        
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #28a745;
+            box-shadow: 0 0 0 0.2rem rgba(40,167,69,.25);
+        }
+        
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; text-decoration: none; display: inline-block; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn:hover { opacity: 0.9; }
+        
+        .alert {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 4px;
+        }
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #dee2e6; }
+        th { background-color: #f8f9fa; font-weight: 600; }
+        tr:hover { background-color: #f8f9fa; }
+        
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-approved { background-color: #d4edda; color: #155724; }
+        .status-rejected { background-color: #f8d7da; color: #721c24; }
+        
+        .no-data { text-align: center; padding: 2rem; color: #6c757d; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>Employee Portal</h1>
+        <div class="navbar-nav">
+            <a href="/employee/profile">Profile</a>
+            <a href="/employee/leave">Leave Applications</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Apply for Leave Section -->
+        <div class="section">
+            <div class="section-header">
+                <h2>Apply for Leave</h2>
+            </div>
+            <div class="section-content">
+                <div id="alert" style="display: none;"></div>
+                
+                <form id="leaveForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="fromDate">From Date *</label>
+                            <input type="date" id="fromDate" name="fromDate" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="toDate">To Date *</label>
+                            <input type="date" id="toDate" name="toDate" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="reason">Reason for Leave *</label>
+                        <textarea id="reason" name="reason" required placeholder="Please provide a detailed reason for your leave application..."></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success">Submit Application</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Leave Applications History -->
+        <div class="section">
+            <div class="section-header">
+                <h2>My Leave Applications</h2>
+            </div>
+            <div class="section-content">
+                <div id="applicationsLoading">Loading applications...</div>
+                <div id="applicationsTable" style="display: none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Applied Date</th>
+                                <th>From Date</th>
+                                <th>To Date</th>
+                                <th>Days</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applicationsBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noApplications" class="no-data" style="display: none;">
+                    No leave applications found.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check if user is logged in
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/employee/login';
+        }
+
+        // Set minimum date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('fromDate').min = today;
+        document.getElementById('toDate').min = today;
+
+        // Update minimum to date when from date changes
+        document.getElementById('fromDate').addEventListener('change', function() {
+            document.getElementById('toDate').min = this.value;
+        });
+
+        // Handle form submission
+        document.getElementById('leaveForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            // Validate dates
+            if (new Date(data.toDate) < new Date(data.fromDate)) {
+                showAlert('To date must be after from date', 'danger');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/employee/leave', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('Leave application submitted successfully!', 'success');
+                    e.target.reset();
+                    loadLeaveApplications(); // Refresh the list
+                } else {
+                    showAlert('Error: ' + result.message, 'danger');
+                }
+            } catch (error) {
+                showAlert('Error submitting application: ' + error.message, 'danger');
+            }
+        });
+
+        // Show alert messages
+        function showAlert(message, type) {
+            const alertDiv = document.getElementById('alert');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            alertDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                alertDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Load leave applications
+        async function loadLeaveApplications() {
+            try {
+                const response = await fetch('/api/employee/leave', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayApplications(result.applications);
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                console.error('Error loading applications:', error);
+                document.getElementById('applicationsLoading').textContent = 'Error loading applications';
+            }
+        }
+
+        // Display applications in table
+        function displayApplications(applications) {
+            document.getElementById('applicationsLoading').style.display = 'none';
+            
+            if (applications.length === 0) {
+                document.getElementById('noApplications').style.display = 'block';
+                return;
+            }
+            
+            const tbody = document.getElementById('applicationsBody');
+            tbody.innerHTML = '';
+            
+            applications.forEach(app => {
+                const fromDate = new Date(app.fromDate);
+                const toDate = new Date(app.toDate);
+                const diffTime = Math.abs(toDate - fromDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${new Date(app.appliedDate).toLocaleDateString()}</td>
+                    <td>${fromDate.toLocaleDateString()}</td>
+                    <td>${toDate.toLocaleDateString()}</td>
+                    <td>${diffDays}</td>
+                    <td>${app.reason}</td>
+                    <td><span class="status-badge status-${app.status}">${app.status.toUpperCase()}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            document.getElementById('applicationsTable').style.display = 'block';
+        }
+
+        // Logout function
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('employee');
+            window.location.href = '/employee/login';
+        }
+
+        // Load applications on page load
+        loadLeaveApplications();
+    </script>
+</body>
+</html>

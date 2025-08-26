@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Profile - ERP System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; }
+        
+        .navbar {
+            background-color: #28a745;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .navbar h1 { font-size: 1.5rem; }
+        .navbar-nav { display: flex; gap: 2rem; }
+        .navbar-nav a { color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 4px; }
+        .navbar-nav a:hover { background-color: #218838; }
+        
+        .container { max-width: 1000px; margin: 2rem auto; padding: 0 2rem; }
+        
+        .profile-header {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: #007bff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 3rem;
+            color: white;
+        }
+        
+        .profile-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        
+        .detail-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .detail-item:last-child { border-bottom: none; }
+        .detail-label { font-weight: 600; color: #6c757d; }
+        .detail-value { color: #495057; }
+        
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn:hover { opacity: 0.9; }
+        
+        .loading { text-align: center; padding: 2rem; }
+        .error { color: #dc3545; text-align: center; padding: 2rem; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>Employee Portal</h1>
+        <div class="navbar-nav">
+            <a href="/employee/profile">Profile</a>
+            <a href="/employee/leave">Leave Applications</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="loading" class="loading">Loading profile...</div>
+        <div id="error" class="error" style="display: none;"></div>
+        
+        <div id="profileContent" style="display: none;">
+            <div class="profile-header">
+                <div class="profile-avatar" id="avatar"></div>
+                <h2 id="employeeName"></h2>
+                <p id="employeePosition"></p>
+                <p><strong>Employee ID:</strong> <span id="employeeId"></span></p>
+            </div>
+
+            <div class="profile-details">
+                <div class="detail-card">
+                    <h3>Personal Information</h3>
+                    <div class="detail-item">
+                        <span class="detail-label">Full Name:</span>
+                        <span class="detail-value" id="fullName"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Email:</span>
+                        <span class="detail-value" id="email"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Phone:</span>
+                        <span class="detail-value" id="phone"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Join Date:</span>
+                        <span class="detail-value" id="joinDate"></span>
+                    </div>
+                </div>
+
+                <div class="detail-card">
+                    <h3>Job Information</h3>
+                    <div class="detail-item">
+                        <span class="detail-label">Department:</span>
+                        <span class="detail-value" id="department"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Position:</span>
+                        <span class="detail-value" id="position"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Base Salary:</span>
+                        <span class="detail-value" id="baseSalary"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Total Salary:</span>
+                        <span class="detail-value" id="totalSalary"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <a href="/employee/leave" class="btn btn-success">Apply for Leave</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check if user is logged in
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/employee/login';
+        }
+
+        // Fetch and display profile
+        async function loadProfile() {
+            try {
+                const response = await fetch('/api/employee/profile', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch profile');
+                }
+
+                const data = await response.json();
+                const employee = data.employee;
+
+                // Update profile information
+                document.getElementById('avatar').textContent = employee.name.charAt(0).toUpperCase();
+                document.getElementById('employeeName').textContent = employee.name;
+                document.getElementById('employeePosition').textContent = employee.position;
+                document.getElementById('employeeId').textContent = employee.empId;
+                document.getElementById('fullName').textContent = employee.name;
+                document.getElementById('email').textContent = employee.email;
+                document.getElementById('phone').textContent = employee.phone;
+                document.getElementById('department').textContent = employee.department;
+                document.getElementById('position').textContent = employee.position;
+                document.getElementById('baseSalary').textContent = '₹' + (employee.baseSalary || 0).toLocaleString();
+                document.getElementById('totalSalary').textContent = '₹' + (employee.totalSalary || 0).toLocaleString();
+                document.getElementById('joinDate').textContent = new Date(employee.joinDate).toLocaleDateString();
+
+                // Hide loading and show content
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('profileContent').style.display = 'block';
+
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent = 'Error loading profile: ' + error.message;
+            }
+        }
+
+        // Logout function
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('employee');
+            window.location.href = '/employee/login';
+        }
+
+        // Load profile on page load
+        loadProfile();
+    </script>
+</body>
+</html>
